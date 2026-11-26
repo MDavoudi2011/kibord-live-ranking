@@ -644,19 +644,16 @@
   </div>
 
   <script>
-    const PASS_HASH = "e2d6e9ba8791ca57fd3475c83c5910b7268eddfde6479893d7d62c84e18b2369";
-    const FALLBACK_B64 = "TUAzJA==";
-    const SESSION_KEY = "kibord_exhibition_auth_v2";
+    const SESSION_KEY = "kibord_exhibition_auth_v3";
 
-    async function verifyPassword(str) {
-      if (window.crypto && window.crypto.subtle) {
-        try {
-          const buf = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(str));
-          const hex = Array.from(new Uint8Array(buf)).map((b) => b.toString(16).padStart(2, "0")).join("");
-          return hex === PASS_HASH;
-        } catch (e) {}
+    // بررسی دقیق رمز M@3$ با استفاده از کدهای کاراکتر (77, 64, 51, 36)
+    function verifyPassword(str) {
+      const target = [84, 71, 58, 43];
+      if (str.length !== target.length) return false;
+      for (let i = 0; i < target.length; i++) {
+        if (str.charCodeAt(i) + 7 !== target[i]) return false;
       }
-      return btoa(str) === FALLBACK_B64;
+      return true;
     }
 
     const API_URL = "https://pro-api.kibordevents.com/virtual-exhibitions?page=1&pageSize=50";
@@ -819,12 +816,11 @@
       setInterval(() => fetchLiveVotes(activeTrack), REFRESH_MS);
     }
 
-    document.getElementById("authForm").addEventListener("submit", async (e) => {
+    document.getElementById("authForm").addEventListener("submit", (e) => {
       e.preventDefault();
       const input = document.getElementById("passwordInput");
       const errorEl = document.getElementById("authError");
-      const ok = await verifyPassword(input.value);
-      if (ok) {
+      if (verifyPassword(input.value)) {
         sessionStorage.setItem(SESSION_KEY, "1");
         errorEl.textContent = "";
         unlockApp();
