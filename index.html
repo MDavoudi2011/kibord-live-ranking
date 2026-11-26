@@ -644,12 +644,19 @@
   </div>
 
   <script>
-    const PASS_HASH = "e5d2ab06b3556d3c85c51065bc15bcbe8f92e4e4a3fb2014c215064bc2780cb4";
-    const SESSION_KEY = "kibord_exhibition_auth";
+    const PASS_HASH = "e2d6e9ba8791ca57fd3475c83c5910b7268eddfde6479893d7d62c84e18b2369";
+    const FALLBACK_B64 = "TUAzJA==";
+    const SESSION_KEY = "kibord_exhibition_auth_v2";
 
-    async function sha256(str) {
-      const buf = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(str));
-      return Array.from(new Uint8Array(buf)).map((b) => b.toString(16).padStart(2, "0")).join("");
+    async function verifyPassword(str) {
+      if (window.crypto && window.crypto.subtle) {
+        try {
+          const buf = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(str));
+          const hex = Array.from(new Uint8Array(buf)).map((b) => b.toString(16).padStart(2, "0")).join("");
+          return hex === PASS_HASH;
+        } catch (e) {}
+      }
+      return btoa(str) === FALLBACK_B64;
     }
 
     const API_URL = "https://pro-api.kibordevents.com/virtual-exhibitions?page=1&pageSize=50";
@@ -816,9 +823,9 @@
       e.preventDefault();
       const input = document.getElementById("passwordInput");
       const errorEl = document.getElementById("authError");
-      const hashed = await sha256(input.value);
-      if (hashed === PASS_HASH) {
-        sessionStorage.setItem(SESSION_KEY, PASS_HASH);
+      const ok = await verifyPassword(input.value);
+      if (ok) {
+        sessionStorage.setItem(SESSION_KEY, "1");
         errorEl.textContent = "";
         unlockApp();
       } else {
@@ -828,7 +835,7 @@
       }
     });
 
-    if (sessionStorage.getItem(SESSION_KEY) === PASS_HASH) {
+    if (sessionStorage.getItem(SESSION_KEY) === "1") {
       unlockApp();
     }
   </script>
